@@ -18,23 +18,35 @@
     text-align: center;
     padding: 20px;
   }
-  h1 { font-size: 1.8rem; margin-bottom: 20px; font-weight: 600; }
+  h1 { font-size: 1.6rem; margin-bottom: 16px; font-weight: 600; }
   .timer, .count {
-    font-size: 8rem;
+    font-size: 7rem;
     font-weight: 700;
     line-height: 1;
     letter-spacing: -2px;
   }
-  .status { font-size: 1.2rem; margin: 20px 0; opacity: 0.8; }
-  .wish-list {
-    margin-top: 30px;
-    font-size: 2.2rem;
-    letter-spacing: 6px;
+  .status { font-size: 1.1rem; margin: 12px 0; opacity: 0.8; }
+  .wish-text {
+    margin-top: 24px;
+    font-size: 1.35rem;
+    line-height: 1.4;
+    max-width: 90vw;
+    padding: 0 10px;
+    min-height: 4.2em;
   }
-  .wish { display: inline-block; margin: 0 6px; }
+  .done-list {
+    margin-top: 20px;
+    text-align: left;
+    max-width: 90vw;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    opacity: 0.9;
+  }
+  .done-list li { margin: 6px 0; }
   @media (max-width: 400px) {
-    .timer, .count { font-size: 6rem; }
-    h1 { font-size: 1.4rem; }
+    .timer, .count { font-size: 5.5rem; }
+    h1 { font-size: 1.3rem; }
+    .wish-text { font-size: 1.15rem; }
   }
 </style>
 </head>
@@ -42,10 +54,26 @@
   <h1>Twelve Wish Counter</h1>
   <div id="status" class="status">Loading...</div>
   <div id="display" class="timer">--</div>
-  <div id="wishes" class="wish-list"></div>
+  <div id="wish" class="wish-text"></div>
+  <ol id="done" class="done-list" hidden></ol>
 
 <script>
 const IST = "Asia/Kolkata";
+
+const WISHES = [
+  "Find a loving, stable and fulfilling relationship.",
+  "Be genuinely happy and content with life.",
+  "Get into the best physical shape of my life.",
+  "Regain my financial independence and stop depending on my family.",
+  "Buy my dream guitar worth \u20b91 lakh or more.",
+  "Secure a meaningful ML job or a fully funded PhD.",
+  "Publish a first-author research paper at NeurIPS or an equivalent top-tier AI conference.",
+  "Maintain and strengthen my bond with my existing friends.",
+  "Build and launch something of my own that people genuinely value.",
+  "Become a substantially better guitarist.",
+  "See my parents healthy, happy and proud of me.",
+  "Travel internationally and create unforgettable memories."
+];
 
 function getISTDate() {
   const now = new Date();
@@ -62,47 +90,84 @@ function formatTime(ms) {
   return `${pad(m)}:${pad(s)}`;
 }
 
-const timerStart = new Date("2026-12-31T23:57:00+05:30");
+const timerStart = new Date("2026-12-31T23:59:00+05:30");
 const midnight = new Date("2027-01-01T00:00:00+05:30");
 const endOfWishes = new Date(midnight.getTime() + 12 * 5 * 1000);
 
-let wishCount = 0;
+let lastCountdown = null;
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function beep() {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.12);
+  } catch (e) {}
+}
 
 function update() {
   const now = getISTDate();
   const statusEl = document.getElementById("status");
   const displayEl = document.getElementById("display");
-  const wishesEl = document.getElementById("wishes");
+  const wishEl = document.getElementById("wish");
+  const doneEl = document.getElementById("done");
 
   if (now < timerStart) {
-    statusEl.textContent = "Waiting for 11:57 PM IST";
+    statusEl.textContent = "Waiting for 11:59 PM IST";
     const diff = timerStart - now;
     displayEl.textContent = formatTime(diff);
     displayEl.className = "timer";
+    wishEl.textContent = "";
   } else if (now < midnight) {
-    statusEl.textContent = "3-minute timer";
+    statusEl.textContent = "Countdown to midnight";
     const diff = midnight - now;
     displayEl.textContent = formatTime(diff);
     displayEl.className = "timer";
+    wishEl.textContent = "";
   } else if (now < endOfWishes) {
-    statusEl.textContent = "Counting wishes";
+    statusEl.textContent = "Making wishes";
     const elapsed = now - midnight;
-    const currentWish = Math.min(12, Math.floor(elapsed / 5000) + 1);
+    const wishIndex = Math.min(11, Math.floor(elapsed / 5000));
     const secInCycle = Math.floor((elapsed % 5000) / 1000);
     const countdown = 5 - secInCycle;
 
     displayEl.textContent = countdown;
     displayEl.className = "count";
+    wishEl.textContent = WISHES[wishIndex];
 
-    if (currentWish > wishCount) {
-      wishCount = currentWish;
-      wishesEl.innerHTML = Array(wishCount).fill("\u2728").map(w => `<span class="wish">${w}</span>`).join("");
+    if (countdown !== lastCountdown) {
+      lastCountdown = countdown;
+      beep();
     }
   } else {
-    statusEl.textContent = "Done";
+    statusEl.textContent = "All 12 wishes made";
     displayEl.textContent = "12";
     displayEl.className = "count";
-    wishesEl.innerHTML = Array(12).fill("\u2728").map(w => `<span class="wish">${w}</span>`).join("");
+    wishEl.textContent = "";
+    doneEl.hidden = false;
+    if (doneEl.children.length === 0) {
+      WISHES.forEach(w => {
+        const li = document.createElement("li");
+        li.textContent = w;
+        doneEl.appendChild(li);
+      });
+    }
   }
 }
 
