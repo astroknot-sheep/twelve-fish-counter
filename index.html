@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Twelve Fish Counter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0a;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    text-align: center;
+    padding: 20px;
+  }
+  h1 { font-size: 1.8rem; margin-bottom: 20px; font-weight: 600; }
+  .timer, .count {
+    font-size: 8rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .status { font-size: 1.2rem; margin: 20px 0; opacity: 0.8; }
+  .fish-list {
+    margin-top: 30px;
+    font-size: 2rem;
+    letter-spacing: 4px;
+  }
+  .fish { display: inline-block; margin: 0 4px; }
+  @media (max-width: 400px) {
+    .timer, .count { font-size: 6rem; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+  <h1>Twelve Fish Counter</h1>
+  <div id="status" class="status">Loading...</div>
+  <div id="display" class="timer">--</div>
+  <div id="fish" class="fish-list"></div>
+
+<script>
+const IST = "Asia/Kolkata";
+
+function getISTDate() {
+  const now = new Date();
+  const istString = now.toLocaleString("en-US", { timeZone: IST });
+  return new Date(istString);
+}
+
+function pad(n) { return n.toString().padStart(2, "0"); }
+
+function formatTime(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${pad(m)}:${pad(s)}`;
+}
+
+const timerStart = new Date("2026-12-31T23:57:00+05:30");
+const midnight = new Date("2027-01-01T00:00:00+05:30");
+const endOfFish = new Date(midnight.getTime() + 12 * 5 * 1000);
+
+let fishCount = 0;
+let lastTick = 0;
+
+function update() {
+  const now = getISTDate();
+  const statusEl = document.getElementById("status");
+  const displayEl = document.getElementById("display");
+  const fishEl = document.getElementById("fish");
+
+  if (now < timerStart) {
+    statusEl.textContent = "Waiting for 11:57 PM IST";
+    const diff = timerStart - now;
+    displayEl.textContent = formatTime(diff);
+    displayEl.className = "timer";
+  } else if (now < midnight) {
+    statusEl.textContent = "3-minute timer";
+    const diff = midnight - now;
+    displayEl.textContent = formatTime(diff);
+    displayEl.className = "timer";
+  } else if (now < endOfFish) {
+    statusEl.textContent = "Counting fish";
+    const elapsed = now - midnight;
+    const currentFish = Math.min(12, Math.floor(elapsed / 5000) + 1);
+    const secInCycle = Math.floor((elapsed % 5000) / 1000);
+    const countdown = 5 - secInCycle;
+
+    displayEl.textContent = countdown;
+    displayEl.className = "count";
+
+    if (currentFish > fishCount) {
+      fishCount = currentFish;
+      fishEl.innerHTML = Array(fishCount).fill("\ud83d\udc1f").map(f => `<span class="fish">${f}</span>`).join("");
+    }
+  } else {
+    statusEl.textContent = "Done";
+    displayEl.textContent = "12";
+    displayEl.className = "count";
+    fishEl.innerHTML = Array(12).fill("\ud83d\udc1f").map(f => `<span class="fish">${f}</span>`).join("");
+  }
+}
+
+setInterval(update, 100);
+update();
+</script>
+</body>
+</html>
