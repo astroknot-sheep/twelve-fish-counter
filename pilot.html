@@ -90,8 +90,10 @@ function formatTime(ms) {
   return `${pad(m)}:${pad(s)}`;
 }
 
-const timerStart = new Date("2026-12-31T23:59:00+05:30");
-const midnight = new Date("2027-01-01T00:00:00+05:30");
+// Pilot: start the 1-minute "11:59 \u2192 midnight" countdown immediately
+const pageLoad = getISTDate();
+const timerStart = pageLoad;
+const midnight = new Date(pageLoad.getTime() + 60 * 1000);
 const endOfWishes = new Date(midnight.getTime() + 12 * 5 * 1000);
 
 let lastCountdown = null;
@@ -128,14 +130,8 @@ function update() {
   const wishEl = document.getElementById("wish");
   const doneEl = document.getElementById("done");
 
-  if (now < timerStart) {
-    statusEl.textContent = "Waiting for 11:59 PM IST";
-    const diff = timerStart - now;
-    displayEl.textContent = formatTime(diff);
-    displayEl.className = "timer";
-    wishEl.textContent = "";
-  } else if (now < midnight) {
-    statusEl.textContent = "Countdown to midnight";
+  if (now < midnight) {
+    statusEl.textContent = "Countdown to midnight (pilot)";
     const diff = midnight - now;
     displayEl.textContent = formatTime(diff);
     displayEl.className = "timer";
