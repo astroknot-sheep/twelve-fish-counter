@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Twelve Fish Counter</title>
+<title>Twelve Wish Counter</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -26,12 +26,12 @@
     letter-spacing: -2px;
   }
   .status { font-size: 1.2rem; margin: 20px 0; opacity: 0.8; }
-  .fish-list {
+  .wish-list {
     margin-top: 30px;
-    font-size: 2rem;
-    letter-spacing: 4px;
+    font-size: 2.2rem;
+    letter-spacing: 6px;
   }
-  .fish { display: inline-block; margin: 0 4px; }
+  .wish { display: inline-block; margin: 0 6px; }
   @media (max-width: 400px) {
     .timer, .count { font-size: 6rem; }
     h1 { font-size: 1.4rem; }
@@ -39,10 +39,10 @@
 </style>
 </head>
 <body>
-  <h1>Twelve Fish Counter</h1>
+  <h1>Twelve Wish Counter</h1>
   <div id="status" class="status">Loading...</div>
   <div id="display" class="timer">--</div>
-  <div id="fish" class="fish-list"></div>
+  <div id="wishes" class="wish-list"></div>
 
 <script>
 const IST = "Asia/Kolkata";
@@ -64,16 +64,15 @@ function formatTime(ms) {
 
 const timerStart = new Date("2026-12-31T23:57:00+05:30");
 const midnight = new Date("2027-01-01T00:00:00+05:30");
-const endOfFish = new Date(midnight.getTime() + 12 * 5 * 1000);
+const endOfWishes = new Date(midnight.getTime() + 12 * 5 * 1000);
 
-let fishCount = 0;
-let lastTick = 0;
+let wishCount = 0;
 
 function update() {
   const now = getISTDate();
   const statusEl = document.getElementById("status");
   const displayEl = document.getElementById("display");
-  const fishEl = document.getElementById("fish");
+  const wishesEl = document.getElementById("wishes");
 
   if (now < timerStart) {
     statusEl.textContent = "Waiting for 11:57 PM IST";
@@ -85,25 +84,25 @@ function update() {
     const diff = midnight - now;
     displayEl.textContent = formatTime(diff);
     displayEl.className = "timer";
-  } else if (now < endOfFish) {
-    statusEl.textContent = "Counting fish";
+  } else if (now < endOfWishes) {
+    statusEl.textContent = "Counting wishes";
     const elapsed = now - midnight;
-    const currentFish = Math.min(12, Math.floor(elapsed / 5000) + 1);
+    const currentWish = Math.min(12, Math.floor(elapsed / 5000) + 1);
     const secInCycle = Math.floor((elapsed % 5000) / 1000);
     const countdown = 5 - secInCycle;
 
     displayEl.textContent = countdown;
     displayEl.className = "count";
 
-    if (currentFish > fishCount) {
-      fishCount = currentFish;
-      fishEl.innerHTML = Array(fishCount).fill("\ud83d\udc1f").map(f => `<span class="fish">${f}</span>`).join("");
+    if (currentWish > wishCount) {
+      wishCount = currentWish;
+      wishesEl.innerHTML = Array(wishCount).fill("\u2728").map(w => `<span class="wish">${w}</span>`).join("");
     }
   } else {
     statusEl.textContent = "Done";
     displayEl.textContent = "12";
     displayEl.className = "count";
-    fishEl.innerHTML = Array(12).fill("\ud83d\udc1f").map(f => `<span class="fish">${f}</span>`).join("");
+    wishesEl.innerHTML = Array(12).fill("\u2728").map(w => `<span class="wish">${w}</span>`).join("");
   }
 }
 
